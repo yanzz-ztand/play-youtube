@@ -1,0 +1,243 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>YouTube Music Search</title>
+
+<style>
+*{
+    margin:0;
+    padding:0;
+    box-sizing:border-box;
+    font-family:Arial,sans-serif;
+}
+
+body{
+    min-height:100vh;
+    display:flex;
+    justify-content:center;
+    align-items:center;
+    background:url('https://files.catbox.moe/bnad5g.jpg') center/cover no-repeat;
+    padding:20px;
+}
+
+.container{
+    width:100%;
+    max-width:500px;
+    background:rgba(0,0,0,.65);
+    backdrop-filter:blur(10px);
+    border:1px solid rgba(255,255,255,.1);
+    border-radius:20px;
+    padding:25px;
+    color:#fff;
+    text-align:center;
+}
+
+h1{
+    margin-bottom:15px;
+}
+
+.search-box{
+    display:flex;
+    gap:10px;
+}
+
+.search-box input{
+    flex:1;
+    padding:12px;
+    border:none;
+    outline:none;
+    border-radius:10px;
+}
+
+.search-box button{
+    border:none;
+    background:#ff0033;
+    color:#fff;
+    padding:12px 18px;
+    border-radius:10px;
+    cursor:pointer;
+    font-weight:bold;
+}
+
+.result{
+    display:none;
+    margin-top:20px;
+}
+
+.result img{
+    width:100%;
+    border-radius:15px;
+}
+
+.result h2{
+    margin-top:15px;
+    font-size:18px;
+}
+
+.result p{
+    margin-top:8px;
+    opacity:.9;
+}
+
+.buttons{
+    display:flex;
+    gap:10px;
+    justify-content:center;
+    margin-top:20px;
+}
+
+.btn{
+    flex:1;
+    text-decoration:none;
+    color:white;
+    padding:12px;
+    border-radius:10px;
+    font-weight:bold;
+    transition:.2s;
+}
+
+.youtube{
+    background:#ff0033;
+}
+
+.download{
+    background:#00c853;
+}
+
+.btn:hover{
+    opacity:.85;
+}
+
+.loading{
+    margin-top:15px;
+    display:none;
+}
+</style>
+</head>
+<body>
+
+<div class="container">
+
+    <h1>YouTube Music</h1>
+
+    <div class="search-box">
+        <input type="text" id="query" placeholder="Cari lagu...">
+        <button onclick="searchMusic()">Cari</button>
+    </div>
+
+    <div class="loading" id="loading">
+        Sedang mencari...
+    </div>
+
+    <div class="result" id="result">
+
+        <img id="cover" src="">
+
+        <h2 id="title"></h2>
+
+        <p id="author"></p>
+
+        <p id="views"></p>
+
+        <div class="buttons">
+
+            <a id="watch"
+               class="btn youtube"
+               target="_blank">
+               Tonton di YouTube
+            </a>
+
+            <a id="download"
+               class="btn download"
+               target="_blank">
+               Unduh Musik
+            </a>
+
+        </div>
+
+    </div>
+
+</div>
+
+<script>
+async function searchMusic(){
+
+    const query = document.getElementById("query").value.trim();
+
+    if(!query){
+        alert("Masukkan judul lagu");
+        return;
+    }
+
+    const loading = document.getElementById("loading");
+    const result = document.getElementById("result");
+
+    loading.style.display = "block";
+    result.style.display = "none";
+
+    try{
+
+        const searchRes = await fetch(
+            `https://www.sankavollerei.web.id/search/youtube?apikey=planaai&q=${encodeURIComponent(query)}`
+        );
+
+        const searchData = await searchRes.json();
+
+        if(!searchData.result || !searchData.result.length){
+            throw new Error("Lagu tidak ditemukan");
+        }
+
+        const video = searchData.result[0];
+
+        document.getElementById("cover").src = video.thumbnail;
+        document.getElementById("title").textContent = video.title;
+        document.getElementById("author").textContent =
+            "Channel: " + video.author.name;
+
+        document.getElementById("views").textContent =
+            "Views: " + Number(video.views).toLocaleString();
+
+        document.getElementById("watch").href = video.url;
+
+        const mp3Res = await fetch(
+            `https://www.sankavollerei.web.id/download/ytmp3?apikey=planaai&url=${encodeURIComponent(video.url)}`
+        );
+
+        const mp3Data = await mp3Res.json();
+
+        if(
+            mp3Data.status &&
+            mp3Data.result &&
+            mp3Data.result.downloadURL
+        ){
+            document.getElementById("download").href =
+                mp3Data.result.downloadURL;
+        }else{
+            document.getElementById("download").href =
+                video.url;
+        }
+
+        result.style.display = "block";
+
+    }catch(err){
+
+        alert(err.message || "Gagal mengambil data");
+
+        console.error(err);
+
+    }finally{
+        loading.style.display = "none";
+    }
+}
+
+document.getElementById("query").addEventListener("keypress", function(e){
+    if(e.key === "Enter"){
+        searchMusic();
+    }
+});
+</script>
+
+</body>
+</html>
